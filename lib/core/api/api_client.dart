@@ -31,6 +31,10 @@ class ApiClient {
     return _send('POST', path, body: body, auth: auth);
   }
 
+  Future<Map<String, dynamic>> delete(String path, {bool auth = true}) {
+    return _send('DELETE', path, auth: auth);
+  }
+
   Future<Map<String, dynamic>> put(
     String path, {
     Map<String, dynamic>? body,
@@ -63,6 +67,9 @@ class ApiClient {
         break;
       case 'PUT':
         response = await http.put(uri, headers: headers, body: encoded);
+        break;
+      case 'DELETE':
+        response = await http.delete(uri, headers: headers);
         break;
       default:
         throw ApiException('Unsupported method $method');

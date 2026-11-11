@@ -222,13 +222,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.45),
-      builder: (context) => const _LogoutDialog(),
+      builder: (context) => const _ConfirmDialog(
+        title: 'Выход',
+        message: 'Выйти из приложения?',
+      ),
     );
     if (confirmed == true && mounted) {
       await AuthStore.instance.clear();
       if (!mounted) return;
       context.go('/');
     }
+  }
+
+  Future<void> _confirmDeleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      builder: (context) => const _ConfirmDialog(
+        title: 'Удаление аккаунта',
+        message: 'Аккаунт и данные профиля будут удалены. Это действие нельзя отменить.',
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ApiClient.instance.delete('/profile');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    }
+    await AuthStore.instance.clear();
+    if (!mounted) return;
+    context.go('/');
   }
 
   @override
@@ -382,6 +407,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _SaveButton(
                             saving: _saving,
                             onTap: _saveProfile,
+                          ),
+                          const SizedBox(height: 16),
+                          Center(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _confirmDeleteAccount,
+                              child: Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: Text(
+                                  'Удалить аккаунт',
+                                  style: AppTextStyles.body().copyWith(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textSecondary,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                           SizedBox(height: AppBottomNav.barHeight + 24),
                         ],
@@ -635,8 +679,10 @@ class _SaveButtonState extends State<_SaveButton> {
   }
 }
 
-class _LogoutDialog extends StatelessWidget {
-  const _LogoutDialog();
+class _ConfirmDialog extends StatelessWidget {
+  final String title;
+  final String message;
+  const _ConfirmDialog({required this.title, required this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -652,7 +698,7 @@ class _LogoutDialog extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  'Выход',
+                  title,
                   style: AppTextStyles.h1().copyWith(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -661,7 +707,8 @@ class _LogoutDialog extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Выйти из приложения?',
+                  message,
+                  textAlign: TextAlign.center,
                   style: AppTextStyles.body().copyWith(
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
