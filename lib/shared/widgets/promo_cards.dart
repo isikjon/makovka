@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/content/content_store.dart';
@@ -443,92 +444,201 @@ class _InviteButtonState extends State<_InviteButton> {
   }
 }
 
-class HappyHoursCard extends StatelessWidget {
+class HappyHoursCard extends StatefulWidget {
   final Promotion promotion;
   const HappyHoursCard({super.key, required this.promotion});
 
+  @override
+  State<HappyHoursCard> createState() => _HappyHoursCardState();
+}
+
+class _HappyHoursCardState extends State<HappyHoursCard>
+    with SingleTickerProviderStateMixin {
   static const _designW = 359.0;
   static const _designH = 190.0;
 
+  late final AnimationController _flip = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 450),
+  );
+
+  @override
+  void dispose() {
+    _flip.dispose();
+    super.dispose();
+  }
+
+  void _toggleFlip() {
+    if (widget.promotion.description == null) return;
+    if (_flip.value > 0.5) {
+      _flip.reverse();
+    } else {
+      _flip.forward();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final timeText = promotion.timeText;
-    final summary = promotion.summary;
-    final hasDeal = _DealFooter.hasContent(promotion);
     return AspectRatio(
       aspectRatio: _designW / _designH,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final s = constraints.maxWidth / _designW;
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(20 * s),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: _CardArt(
-                    asset: 'assets/images/happy_hours_bg.png',
-                    imageUrl: promotion.imageUrl,
-                    plain: _peachGradient,
-                    imageSize: 76 * s,
-                    scale: s,
-                  ),
-                ),
-                Positioned(
-                  top: 22 * s,
-                  left: 20 * s,
-                  right: 20 * s,
-                  child: _TitleRow(
-                    badge: promotion.badge,
-                    scale: s,
-                    title: Text(
-                      promotion.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.h1().copyWith(
-                        fontSize: 15 * s,
-                        height: 19 / 15,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-                if (timeText != null)
-                  Positioned(
-                    top: 60 * s,
-                    left: 20 * s,
-                    child: _TimePill(text: timeText, scale: s),
-                  ),
-                if (summary != null || hasDeal)
-                  Positioned(
-                    top: 121 * s,
-                    left: 20 * s,
-                    right: 90 * s,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (summary != null)
-                          Text(
-                            summary,
-                            maxLines: hasDeal ? 1 : 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.body().copyWith(
-                              fontSize: 12 * s,
-                              height: 16 / 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        if (summary != null && hasDeal) SizedBox(height: 6 * s),
-                        if (hasDeal)
-                          _DealFooter(promotion: promotion, scale: s),
-                      ],
-                    ),
-                  ),
-              ],
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _toggleFlip,
+            child: AnimatedBuilder(
+              animation: _flip,
+              builder: (context, _) {
+                final angle = _flip.value * math.pi;
+                final showBack = angle > math.pi / 2;
+                return Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.001)
+                    ..rotateY(angle),
+                  child: showBack
+                      ? Transform(
+                          alignment: Alignment.center,
+                          transform: Matrix4.rotationY(math.pi),
+                          child: _buildBack(s),
+                        )
+                      : _buildFront(s),
+                );
+              },
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildFront(double s) {
+    final promotion = widget.promotion;
+    final timeText = promotion.timeText;
+    final summary = promotion.summary;
+    final hasDeal = _DealFooter.hasContent(promotion);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20 * s),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: _CardArt(
+              asset: 'assets/images/happy_hours_bg.png',
+              imageUrl: promotion.imageUrl,
+              plain: _peachGradient,
+              imageSize: 76 * s,
+              scale: s,
+            ),
+          ),
+          Positioned(
+            top: 22 * s,
+            left: 20 * s,
+            right: 20 * s,
+            child: _TitleRow(
+              badge: promotion.badge,
+              scale: s,
+              title: Text(
+                promotion.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.h1().copyWith(
+                  fontSize: 15 * s,
+                  height: 19 / 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+          ),
+          if (timeText != null)
+            Positioned(
+              top: 60 * s,
+              left: 20 * s,
+              child: _TimePill(text: timeText, scale: s),
+            ),
+          if (summary != null || hasDeal)
+            Positioned(
+              top: 121 * s,
+              left: 20 * s,
+              right: 90 * s,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (summary != null)
+                    Text(
+                      summary,
+                      maxLines: hasDeal ? 1 : 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.body().copyWith(
+                        fontSize: 12 * s,
+                        height: 16 / 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  if (summary != null && hasDeal) SizedBox(height: 6 * s),
+                  if (hasDeal) _DealFooter(promotion: promotion, scale: s),
+                ],
+              ),
+            ),
+          if (promotion.description != null)
+            Positioned(
+              left: 20 * s,
+              right: 90 * s,
+              bottom: 14 * s,
+              child: Text(
+                'Что входит в скидку →',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.body().copyWith(
+                  fontSize: 12 * s,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.orange,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBack(double s) {
+    final promotion = widget.promotion;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20 * s),
+      child: Container(
+        color: Colors.white,
+        padding: EdgeInsets.fromLTRB(20 * s, 22 * s, 20 * s, 14 * s),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              promotion.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.h1().copyWith(
+                fontSize: 15 * s,
+                height: 19 / 15,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            SizedBox(height: 10 * s),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Text(
+                  promotion.description ?? '',
+                  style: AppTextStyles.body().copyWith(
+                    fontSize: 12 * s,
+                    height: 16 / 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
